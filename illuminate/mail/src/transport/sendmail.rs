@@ -285,7 +285,8 @@ mod tests {
 
     #[tokio::test]
     async fn failing_processes_report_errors() {
-        let transport = SendmailTransport::new("echo broken >&2; exit 3 -t").unwrap();
+        let transport =
+            SendmailTransport::new("sh -c 'echo broken >&2; exit 3' sendmail -t").unwrap();
         let error = transport.send(&message()).await.unwrap_err();
         assert!(error.to_string().contains("exit code 3"), "{error}");
         assert!(error.to_string().contains("broken"));
