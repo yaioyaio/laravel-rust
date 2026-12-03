@@ -107,8 +107,8 @@
 //! install their own container (`Container::set_local_instance`) are
 //! isolated from each other.
 
-mod batch;
 pub mod aws;
+mod batch;
 pub mod cookies;
 mod encoding;
 pub mod events;

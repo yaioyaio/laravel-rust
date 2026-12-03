@@ -50,8 +50,8 @@ use illuminate_support::Result;
 
 use crate::message::{Message, SentMessage};
 
-pub use illuminate_http_client::aws::{AwsCredentials, SignatureV4};
 pub use failover::{FailoverTransport, RoundRobinTransport};
+pub use illuminate_http_client::aws::{AwsCredentials, SignatureV4};
 pub use mailgun::MailgunTransport;
 pub use postmark::PostmarkTransport;
 pub use resend::ResendTransport;
