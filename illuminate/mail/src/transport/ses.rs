@@ -6,9 +6,9 @@ use async_trait::async_trait;
 use illuminate_support::{Carbon, Map, Result, Value, ValueExt, json};
 use regex::Regex;
 
-use illuminate_http_client::aws::{AwsCredentials, SignatureV4};
 use super::{Transport, TransportException, api};
 use crate::message::{Message, SentMessage};
+use illuminate_http_client::aws::{AwsCredentials, SignatureV4};
 
 /// Sends mail through [Amazon SES](https://aws.amazon.com/ses/) (the `ses`
 /// and `ses-v2` mailer transports), using the SES v2 `SendEmail` API with

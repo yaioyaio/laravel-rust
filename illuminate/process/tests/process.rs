@@ -268,7 +268,7 @@ async fn processes_receive_environment_variables() {
     let _guard = container();
 
     let result = Process::env([("TEST_VAR", "test_value"), ("OTHER_VAR", "other_value")])
-        .run("printenv TEST_VAR OTHER_VAR")
+        .run("printf '%s\\n' \"$TEST_VAR\" \"$OTHER_VAR\"")
         .await
         .unwrap();
     assert_eq!(result.output(), "test_value\nother_value\n");
