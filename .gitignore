@@ -1,10 +1,28 @@
-/target
+# Rust 빌드 결과
+target/
 **/*.rs.bk
+
+# 로컬 환경 설정과 백업
 .env
+.env.*
+*.env
+*.env.*
+*.env~
+*.deploy.*env
+!*.env.example
+!*.env.*.example
+
+# 스켈레톤 실행 산출물
 /skeleton/storage/logs/*.log
 /skeleton/storage/framework/sessions/*
 /skeleton/storage/framework/cache/data/*
 /skeleton/database/*.sqlite
+
+# 운영체제와 편집기 상태
 .DS_Store
 .idea
 .vscode
+
+# 로컬 작업 지침과 계획
+/AGENTS.md
+/docs/todolists/
