@@ -1,8 +1,8 @@
-# Rust 빌드 결과
+# Rust build artifacts
 target/
 **/*.rs.bk
 
-# 로컬 환경 설정과 백업
+# Local environment files and backups
 .env
 .env.*
 *.env
@@ -12,17 +12,18 @@ target/
 !*.env.example
 !*.env.*.example
 
-# 스켈레톤 실행 산출물
+# Skeleton runtime artifacts
 /skeleton/storage/logs/*.log
 /skeleton/storage/framework/sessions/*
 /skeleton/storage/framework/cache/data/*
 /skeleton/database/*.sqlite
 
-# 운영체제와 편집기 상태
+# Operating system and editor files
 .DS_Store
 .idea
 .vscode
 
-# 로컬 작업 지침과 계획
+# Local instructions, plans, and Korean documentation
 /AGENTS.md
 /docs/todolists/
+/docs/ko/
