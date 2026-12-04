@@ -2,14 +2,14 @@ mod telemetry;
 
 use std::error::Error;
 use std::net::{Ipv4Addr, SocketAddr};
-use std::path::Path;
 use std::sync::Arc;
 
-use laravel::container::Container;
-use laravel::http::server::{Handler, serve};
-use laravel::log::Log;
-use laravel::routing::Route;
-use laravel::{Application, json};
+use illuminate_config::Repository;
+use illuminate_container::{Container, ServiceProvider};
+use illuminate_http::server::{Handler, serve};
+use illuminate_log::{Log, LogServiceProvider};
+use illuminate_routing::{Route, RoutingServiceProvider};
+use illuminate_support::json;
 use opentelemetry::logs::LoggerProvider;
 use opentelemetry_sdk::logs::SdkLoggerProvider;
 use opentelemetry_sdk::trace::SdkTracerProvider;
@@ -40,7 +40,7 @@ fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     let providers = enabled
         .then(|| telemetry::providers(&endpoint))
         .transpose()?;
-    let handler = app_handler(Path::new(env!("CARGO_MANIFEST_DIR")), providers.as_ref())?;
+    let handler = app_handler(providers.as_ref());
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .enable_all()
@@ -67,36 +67,29 @@ fn parse_port(arg: Option<String>) -> Result<u16, &'static str> {
         .ok_or("port must be between 1 and 65535")
 }
 
-fn app_handler(
-    base_path: &Path,
-    providers: Option<&(SdkTracerProvider, SdkLoggerProvider)>,
-) -> laravel::Result<Handler> {
-    let app = Application::configure_detached(base_path)
-        .with_routing(|routing| {
-            routing.api(|| {
-                Route::get("/items/{id}", || async {
-                    #[cfg(test)]
-                    tokio::task::yield_now().await;
-                    Log::info(DEMO_MESSAGE);
-                    "Item found\n"
-                });
-                #[cfg(test)]
-                Route::get("/failure", || async {
-                    fn fail() -> &'static str {
-                        panic!("example handler failure")
-                    }
-                    fail()
-                });
-            });
-        })
-        .create();
-
-    let container = app.container().clone();
+fn app_handler(providers: Option<&(SdkTracerProvider, SdkLoggerProvider)>) -> Handler {
+    let container = Arc::new(Container::new());
     let _guard = Container::set_local_instance(container.clone());
-    app.bootstrap();
+    let config = container.instance(Repository::new(json!({
+        "logging": {
+            "default": "stderr",
+            "channels": {"stderr": {"driver": "stderr"}}
+        }
+    })));
+    LogServiceProvider.register(&container);
+    RoutingServiceProvider.register(&container);
 
-    let config = app.config_repository();
-    config.set("logging.default", "stderr");
+    Route::get("/api/items/{id}", || async {
+        #[cfg(test)]
+        tokio::task::yield_now().await;
+        Log::info(DEMO_MESSAGE);
+        "Item found\n"
+    });
+    #[cfg(test)]
+    Route::get("/api/failure", || async {
+        illuminate_http::abort::<&'static str>(500)
+    });
+
     if let Some((_, logs)) = providers {
         install_log_channel(logs.logger("laravel-observability-example"));
         config.set(
@@ -110,14 +103,12 @@ fn app_handler(
         config.set("logging.default", "example_stack");
     }
 
-    let handler = app.http_kernel()?.into_handler();
+    let handler = Route::router().as_destination();
     let handler = match providers {
         Some((traces, _)) => trace_requests(handler, traces),
         None => handler,
     };
-    Ok(Arc::new(move |request| {
-        Box::pin(Container::scope(container.clone(), handler(request)))
-    }))
+    Arc::new(move |request| Box::pin(Container::scope(container.clone(), handler(request))))
 }
 
 #[cfg(test)]
