@@ -2,6 +2,8 @@ name: laravel-rust-observability
 
 x-local-limits: &local-limits
   restart: "no"
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
   cpus: 0.75
   pids_limit: 128
   logging:
@@ -23,7 +25,7 @@ services:
 
   tempo:
     <<: *local-limits
-    image: grafana/tempo:2.10.10
+    image: grafana/tempo:main-69ab1fa-2524-1@sha256:fb93a1d9fa8b0694123397c3e3328fbde17f3818e3400c7e16c645ead1a5cbaa
     mem_limit: 512m
     command: ["-config.file=/etc/observability/tempo.yaml"]
     volumes:
@@ -35,7 +37,7 @@ services:
 
   loki:
     <<: *local-limits
-    image: grafana/loki:3.7.9
+    image: grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
     mem_limit: 512m
     command: ["-config.file=/etc/observability/loki.yaml"]
     volumes:
@@ -47,7 +49,11 @@ services:
 
   grafana:
     <<: *local-limits
-    image: grafana/grafana:12.4.16
+    image: laravel-rust-observability/grafana:13.4.0-47235982807
+    build:
+      context: .
+      dockerfile: Dockerfile.grafana
+    pull_policy: build
     mem_limit: 512m
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
@@ -57,6 +63,7 @@ services:
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
     volumes:
+      - ./grafana.ini:/etc/grafana/grafana.ini:ro
       - ./grafana.yaml:/etc/grafana/provisioning/datasources/observability.yaml:ro
     tmpfs:
       - /var/lib/grafana:size=96m,mode=1777

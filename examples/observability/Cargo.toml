@@ -10,7 +10,12 @@ resolver = "3"
 
 [dependencies]
 http = "1"
-laravel = { path = "../.." }
+illuminate-config = { path = "../../illuminate/config" }
+illuminate-container = { path = "../../illuminate/container" }
+illuminate-http = { path = "../../illuminate/http" }
+illuminate-log = { path = "../../illuminate/log" }
+illuminate-routing = { path = "../../illuminate/routing" }
+illuminate-support = { path = "../../illuminate/support" }
 opentelemetry = { version = "0.31", default-features = false, features = ["trace", "logs", "futures"] }
 opentelemetry-otlp = { version = "0.31", default-features = false, features = ["http-proto", "reqwest-blocking-client", "trace", "logs"] }
 opentelemetry_sdk = { version = "0.31", default-features = false, features = ["trace", "logs"] }
@@ -18,4 +23,3 @@ tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal
 
 [dev-dependencies]
 opentelemetry_sdk = { version = "0.31", default-features = false, features = ["testing"] }
-tempfile = "3"

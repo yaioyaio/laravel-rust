@@ -140,6 +140,13 @@ def has_log(port, prefix, trace, template=None):
 
 def check_grafana(trace):
     get(GRAFANA, "/explore")
+    for plugin in ("loki", "tempo"):
+        settings = json.loads(get(GRAFANA, f"/api/plugins/{plugin}/settings"))
+        if settings.get("signature") != "valid":
+            raise RuntimeError(f"Grafana did not verify the {plugin} data source signature")
+    metrics = get(GRAFANA, "/metrics").splitlines()
+    if b'grafana_feature_toggles_info{name="zanzana"} 0' not in metrics:
+        raise RuntimeError("Grafana's Zanzana feature must be disabled for this example")
     tempo = json.loads(get(GRAFANA, "/api/datasources/uid/example-tempo"))["jsonData"]
     loki = json.loads(get(GRAFANA, "/api/datasources/uid/example-loki"))["jsonData"]
     links = tempo["tracesToLogsV2"]
@@ -213,7 +220,7 @@ def main():
     if compose("ps", "--all", "--quiet", capture=True).strip():
         raise RuntimeError("Example containers already exist for this project name")
     try:
-        compose("up", "--detach", "--pull", "missing", timeout=150)
+        compose("up", "--build", "--detach", timeout=240)
         smoke()
     except (RuntimeError, URLError, TimeoutError, ConnectionError):
         try:
