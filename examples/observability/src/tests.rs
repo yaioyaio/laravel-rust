@@ -1,6 +1,6 @@
 use http::{HeaderMap, HeaderValue};
-use laravel::http::Request;
-use laravel::json;
+use illuminate_http::Request;
+use illuminate_support::json;
 use opentelemetry::Value;
 use opentelemetry::trace::{SpanId, SpanKind, Status, TraceId};
 use opentelemetry_sdk::Resource;
@@ -72,9 +72,8 @@ fn attribute<'a>(span: &'a SpanData, name: &str) -> Option<&'a Value> {
 
 #[tokio::test]
 async fn real_handler_correlates_two_parent_traces_without_request_data() {
-    let dir = tempfile::tempdir().unwrap();
     let captured = Captured::new();
-    let handler = app_handler(dir.path(), Some(&captured.providers)).unwrap();
+    let handler = app_handler(Some(&captured.providers));
     let (first, second) = tokio::join!(
         handler(demo_request(42, TRACE_A)),
         handler(demo_request(43, TRACE_B))
@@ -128,9 +127,8 @@ async fn real_handler_correlates_two_parent_traces_without_request_data() {
 
 #[tokio::test]
 async fn real_handler_records_final_errors_and_ignores_unmatched_route_paths() {
-    let dir = tempfile::tempdir().unwrap();
     let captured = Captured::new();
-    let handler = app_handler(dir.path(), Some(&captured.providers)).unwrap();
+    let handler = app_handler(Some(&captured.providers));
     let missing = handler(Request::create("/missing/local-id", "GET")).await;
     let options = handler(Request::create("/api/items/123", "OPTIONS")).await;
     let failure = handler(Request::create("/api/failure", "GET")).await;
@@ -165,9 +163,8 @@ async fn real_handler_records_final_errors_and_ignores_unmatched_route_paths() {
 
 #[tokio::test]
 async fn missing_or_invalid_traceparent_starts_a_new_trace() {
-    let dir = tempfile::tempdir().unwrap();
     let captured = Captured::new();
-    let handler = app_handler(dir.path(), Some(&captured.providers)).unwrap();
+    let handler = app_handler(Some(&captured.providers));
     let mut headers = HeaderMap::new();
     headers.insert("traceparent", HeaderValue::from_static("invalid"));
     handler(Request::create("/api/items/1", "GET")).await;
@@ -193,9 +190,8 @@ async fn missing_or_invalid_traceparent_starts_a_new_trace() {
 
 #[tokio::test]
 async fn disabled_handler_still_responds_and_does_not_export() {
-    let dir = tempfile::tempdir().unwrap();
     let captured = Captured::new();
-    let handler = app_handler(dir.path(), None).unwrap();
+    let handler = app_handler(None);
     let response = handler(demo_request(42, TRACE_A)).await;
     assert_eq!(response.status_code(), 200);
     assert_eq!(response.content_string(), "Item found\n");

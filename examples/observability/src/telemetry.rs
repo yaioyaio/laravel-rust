@@ -3,9 +3,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use http::{HeaderMap, Method};
-use laravel::http::server::Handler;
-use laravel::log::{Handler as LogHandler, Level, Log, LogRecord, Monolog};
-use laravel::routing::CurrentRoute;
+use illuminate_http::server::Handler;
+use illuminate_log::{Handler as LogHandler, Level, Log, LogRecord, Monolog};
+use illuminate_routing::CurrentRoute;
 use opentelemetry::logs::{LogRecord as _, Logger, Severity};
 use opentelemetry::propagation::{Extractor, TextMapPropagator};
 use opentelemetry::trace::{FutureExt, SpanKind, Status, TraceContextExt, Tracer, TracerProvider};
@@ -163,7 +163,7 @@ impl LogHandler for ExampleLogHandler {
         level == Level::Info
     }
 
-    fn handle(&self, record: &LogRecord) -> laravel::Result<bool> {
+    fn handle(&self, record: &LogRecord) -> illuminate_support::Result<bool> {
         // The demo only exports its fixed event, keeping arbitrary messages and context local.
         if record.message == DEMO_MESSAGE {
             let mut log = self.0.create_log_record();

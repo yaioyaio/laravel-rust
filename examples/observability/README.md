@@ -2,22 +2,26 @@
 
 This example sends the server span for `GET /api/items/{id}` and a Laravel `Log::info` event to the OpenTelemetry Collector. The Collector routes traces to Tempo and logs to Loki. Grafana Explore lets you correlate both signals by `trace_id`.
 
-The example is a standalone Cargo project. It honors a valid incoming `traceparent` and measures the request until the HTTP handler returns a response. The `http.route` attribute contains the registered route template. The span records the HTTP method, route template, and status code. Only the fixed demo message is exported as an OTLP log.
+The example is a standalone Cargo project that uses Laravel Rust's public Illuminate HTTP, routing, and logging components directly. It honors a valid incoming `traceparent` and measures the request until the HTTP handler returns a response. The `http.route` attribute contains the registered route template. The span records the HTTP method, route template, and status code. Only the fixed demo message is exported as an OTLP log.
 
 ## Run the example
 
-You need Rust 1.89 or later and Docker Compose v2. Run these commands from the repository root.
+You need Rust 1.89 or later and Docker Compose v2 with BuildKit on a Linux AMD64 or ARM64 Docker engine. Docker Desktop can provide the Linux engine. Run these commands from the repository root.
 
 ```sh
 cd examples/observability
 cargo build --locked
-LARAVEL_OBS_GRAFANA_ROLE=Editor docker compose --env-file /dev/null up -d
+LARAVEL_OBS_GRAFANA_ROLE=Editor docker compose --env-file /dev/null up --build -d
 cargo run --locked -- --otel
 ```
 
 Compose publishes ports on `127.0.0.1` only. The app uses `18080`, Grafana uses `13000`, Loki uses `13100`, Tempo uses `13200`, and the Collector accepts OTLP/HTTP on `14318`. The default anonymous Grafana role is `Viewer`. The command above selects `Editor` so you can open Explore in this local example. Omit `--otel` to run the app with its normal HTTP responses and standard error logging.
 
 Pass `--port` to the app if its default port is in use. To change the Collector port, set `LARAVEL_OBS_OTLP_PORT` in Compose and pass the same value to the app with `--otlp-port`. Set the other published Compose ports with `LARAVEL_OBS_GRAFANA_PORT`, `LARAVEL_OBS_LOKI_PORT`, or `LARAVEL_OBS_TEMPO_PORT`.
+
+Use synthetic data in this local stack. The containers drop all Linux capabilities and run with `no-new-privileges`. The mounted Grafana configuration disables the experimental Zanzana authorization service and automatic preinstallation of optional plugins. Review image advisories and configure authentication and TLS before using the stack with live data.
+
+The first build downloads a pinned Grafana slim development image and two data source plugins from Grafana's public endpoints. BuildKit verifies the plugin archive checksums before extraction, and Grafana validates their signatures at startup. The Loki archive is pinned to a Grafana source revision. The Tempo server also uses an official development image pinned by digest, with its image signature and build provenance verified. [Grafana plugin signatures](https://grafana.com/docs/grafana/latest/administration/plugin-management/plugin-sign/) · [Tempo image verification](https://grafana.com/docs/tempo/latest/operations/verify-container-images/)
 
 ## Find the span and log for a request
 
@@ -52,6 +56,6 @@ cargo test --locked
 python3 smoke.py
 ```
 
-`smoke.py` uses available loopback ports and a dedicated Compose project. It checks trace and log correlation, Grafana Explore access, both data source proxies and link settings, flushing on graceful shutdown, and app responses when the Collector is down. The script removes its project's containers on success, failure, or interruption and checks the remaining container count.
+`smoke.py` uses available loopback ports and a dedicated Compose project. It checks trace and log correlation, Grafana Explore access, both data source signatures, proxy queries and link settings, flushing on graceful shutdown, and app responses when the Collector is down. The script removes its project's containers on success, failure, or interruption and checks the remaining container count.
 
 Each signal has a queue limit of 256 records and a batch size of 64. The export timeout is two seconds. A full queue can drop new records destined for OTLP. Standard error logging remains available.
